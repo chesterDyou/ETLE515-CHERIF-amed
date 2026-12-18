@@ -1,0 +1,68 @@
+services:
+  http:
+    image: python:3.12-alpine
+    working_dir: /tmp
+    command:
+      - sh
+      - -ec
+      - |
+        cat > data.csv <<'CSV'
+        id,country,request,packet_size
+        1,FR,http://duckduck.fr/1,13
+        2,ES,http://duckduck.es/2,4878
+        3,FR,http://duckduck.fr/3,23
+        4,DE,http://duckduck.de/4,457
+        5,FR,http://duckduck.fr/5,43
+        6,DE,http://duckduck.de/6,857
+        7,FR,http://duckduck.fr/7,13
+        8,GB,http://duckduck.gb/8,457
+        9,GB,http://duckduck.go/9,5157
+        10,US,http://duckduck.us/10,87
+        CSV
+        exec python -m http.server 8000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/data.csv')"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: entrepot
+      POSTGRES_USER: etl
+      POSTGRES_PASSWORD: lab_local
+    volumes:
+      - donnees:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U etl -d entrepot"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+
+  airflow:
+    image: apache/airflow:2.10.5
+    depends_on:
+      postgres:
+        condition: service_healthy
+      http:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+    volumes:
+      - ./dagetl.py:/opt/airflow/dags/dagetl.py:ro
+      - ./connections.json:/opt/airflow/connections.json:ro
+    command:
+      - bash
+      - -ec
+      - |
+        airflow db migrate
+        airflow connections import /opt/airflow/connections.json --overwrite
+        exec airflow standalone
+
+volumes:
+  donnees:
