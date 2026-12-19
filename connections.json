@@ -1,0 +1,15 @@
+{
+  "source_csv": {
+    "conn_type": "http",
+    "schema": "http",
+    "host": "http",
+    "port": 8000
+  },
+  "entrepot": {
+    "conn_type": "postgres",
+    "host": "postgres",
+    "port": 5432,
+    "schema": "entrepot",
+    "login": "etl"
+  }
+}
