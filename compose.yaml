@@ -31,7 +31,7 @@ services:
     environment:
       POSTGRES_DB: entrepot
       POSTGRES_USER: etl
-      POSTGRES_PASSWORD: lab_local
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Mot de passe requis}
     volumes:
       - donnees:/var/lib/postgresql/data
     healthcheck:
@@ -53,6 +53,8 @@ services:
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
       AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Mot de passe requis}
+  
     volumes:
       - ./dagetl.py:/opt/airflow/dags/dagetl.py:ro
       - ./connections.json:/opt/airflow/connections.json:ro
